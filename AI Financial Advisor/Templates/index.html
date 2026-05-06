@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Financial Advisor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ===================== TOPBAR ===================== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">&#9670;</div>
+      <div>
+        <div class="brand-name">AI Financial Advisor</div>
+        <div class="brand-tagline">Smart Portfolio Intelligence</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-pill">
+        <span class="live-dot"></span>
+        <span>Live</span>
+      </div>
+      <div class="current-time" id="topTime">--:--:--</div>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== MARKET TICKER ===================== -->
+<div class="ticker-bar">
+  <div class="ticker-label">MARKETS</div>
+  <div class="ticker-items" id="tickerItems">
+    <span class="ticker-loading">Loading market data...</span>
+  </div>
+</div>
+
+<!-- ===================== MAIN LAYOUT ===================== -->
+<div class="page-layout">
+
+  <!-- ===== LEFT: INPUT FORM ===== -->
+  <aside class="sidebar-left">
+    <div class="section-card">
+      <div class="card-title">Build Your Portfolio</div>
+
+      <!-- RISK LEVEL -->
+      <div class="field-group">
+        <label class="field-label">Risk Appetite</label>
+        <div class="risk-selector">
+          <button class="risk-btn active" data-risk="low" onclick="setRisk(this)">
+            <span class="risk-icon">&#9632;</span> Conservative
+          </button>
+          <button class="risk-btn" data-risk="medium" onclick="setRisk(this)">
+            <span class="risk-icon">&#9650;</span> Moderate
+          </button>
+          <button class="risk-btn" data-risk="high" onclick="setRisk(this)">
+            <span class="risk-icon">&#11088;</span> Aggressive
+          </button>
+        </div>
+        <input type="hidden" id="riskLevel" value="low"/>
+      </div>
+
+      <!-- STOCKS -->
+      <div class="field-group">
+        <div class="sub-title-row">
+          <span class="sub-title">Stocks</span>
+          <button class="add-btn" onclick="addRow('stocks')">+ Add</button>
+        </div>
+        <div id="stockRows">
+          <div class="asset-row">
+            <input type="text" placeholder="Symbol (eg. AAPL)" class="inp inp-name"/>
+            <input type="number" placeholder="Qty" class="inp inp-qty"/>
+            <input type="number" placeholder="Buy Price ($)" class="inp inp-price"/>
+            <button class="del-btn" onclick="removeRow(this)">&#10005;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CRYPTO -->
+      <div class="field-group">
+        <div class="sub-title-row">
+          <span class="sub-title">Crypto</span>
+          <button class="add-btn" onclick="addRow('crypto')">+ Add</button>
+        </div>
+        <div id="cryptoRows">
+          <div class="asset-row">
+            <input type="text" placeholder="Coin (eg. BTC)" class="inp inp-name"/>
+            <input type="number" placeholder="Amount" class="inp inp-qty"/>
+            <input type="number" placeholder="Buy Price ($)" class="inp inp-price"/>
+            <button class="del-btn" onclick="removeRow(this)">&#10005;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIP -->
+      <div class="field-group">
+        <div class="sub-title-row">
+          <span class="sub-title">SIP / Mutual Funds</span>
+          <button class="add-btn" onclick="addRow('sip')">+ Add</button>
+        </div>
+        <div id="sipRows">
+          <div class="sip-row">
+            <select class="inp inp-select">
+              <option value="Equity">Equity Fund</option>
+              <option value="Debt">Debt Fund</option>
+              <option value="Hybrid">Hybrid Fund</option>
+              <option value="ELSS">ELSS (Tax Saving)</option>
+            </select>
+            <input type="number" placeholder="Monthly ($)" class="inp inp-monthly"/>
+            <input type="number" placeholder="Months" class="inp inp-months"/>
+            <button class="del-btn" onclick="removeRow(this)">&#10005;</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="analyse-btn" id="analyseBtn" onclick="analysePortfolio()">
+        <span id="analyseBtnText">Analyse Portfolio</span>
+      </button>
+    </div>
+
+    <!-- MARKET SENTIMENT PANEL -->
+    <div class="section-card" id="sentimentCard">
+      <div class="card-title">Market Sentiment</div>
+      <div id="sentimentContent">
+        <div class="sentiment-row">
+          <span>Global Equity</span>
+          <span class="pill bullish">Bullish</span>
+        </div>
+        <div class="sentiment-row">
+          <span>Crypto</span>
+          <span class="pill bullish">Bullish</span>
+        </div>
+        <div class="sentiment-row">
+          <span>Commodities</span>
+          <span class="pill neutral">Neutral</span>
+        </div>
+        <div class="sentiment-row">
+          <span>Bonds / Debt</span>
+          <span class="pill neutral">Stable</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== CENTER: MAIN CONTENT ===== -->
+  <main class="center-main">
+
+    <!-- WELCOME STATE -->
+    <div class="welcome-state" id="welcomeState">
+      <div class="welcome-icon">&#9670;</div>
+      <h2>Your AI Portfolio Advisor</h2>
+      <p>Enter your holdings on the left and click <strong>Analyse Portfolio</strong> to get personalized Buy, Hold and Sell recommendations.</p>
+      <div class="welcome-features">
+        <div class="wf-item">
+          <div class="wf-icon">&#128200;</div>
+          <div>Real-time crypto prices via CoinGecko</div>
+        </div>
+        <div class="wf-item">
+          <div class="wf-icon">&#129504;</div>
+          <div>AI-powered advice logic</div>
+        </div>
+        <div class="wf-item">
+          <div class="wf-icon">&#9878;</div>
+          <div>Risk-adjusted recommendations</div>
+        </div>
+        <div class="wf-item">
+          <div class="wf-icon">&#128276;</div>
+          <div>Portfolio diversification insights</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div class="loading-state" id="loadingState" style="display:none">
+      <div class="spinner"></div>
+      <div class="loading-text">Fetching live prices and analysing your portfolio...</div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultsArea" style="display:none">
+
+      <!-- SUMMARY CARDS -->
+      <div class="summary-row" id="summaryCards"></div>
+
+      <!-- ALLOCATION CHART -->
+      <div class="alloc-card section-card">
+        <div class="card-title">Asset Allocation</div>
+        <div class="alloc-bars" id="allocBars"></div>
+      </div>
+
+      <!-- OVERALL ADVICE -->
+      <div class="section-card advice-card" id="overallAdviceCard"></div>
+
+      <!-- HOLDINGS TABLE -->
+      <div class="section-card">
+        <div class="card-title">Holdings Analysis</div>
+        <div class="table-wrap">
+          <table class="holdings-table" id="holdingsTable">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Type</th>
+                <th>Qty</th>
+                <th>Buy Price</th>
+                <th>Current Price</th>
+                <th>Invested</th>
+                <th>Current Value</th>
+                <th>P&amp;L</th>
+                <th>Advice</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===== RIGHT: MARKET DATA ===== -->
+  <aside class="sidebar-right">
+
+    <!-- LIVE PRICES -->
+    <div class="section-card">
+      <div class="card-title">Live Prices</div>
+      <div id="livePrices">
+        <div class="price-skeleton"></div>
+        <div class="price-skeleton"></div>
+        <div class="price-skeleton"></div>
+      </div>
+    </div>
+
+    <!-- TRENDING CRYPTO -->
+    <div class="section-card">
+      <div class="card-title">Trending Crypto</div>
+      <div id="trendingCrypto">
+        <div class="price-skeleton"></div>
+        <div class="price-skeleton"></div>
+      </div>
+    </div>
+
+    <!-- QUICK TIPS -->
+    <div class="section-card tips-card">
+      <div class="card-title">Investor Tips</div>
+      <div class="tip-list">
+        <div class="tip-item">Never invest more than you can afford to lose.</div>
+        <div class="tip-item">Diversify across stocks, crypto &amp; debt.</div>
+        <div class="tip-item">Stay invested — time in market beats timing the market.</div>
+        <div class="tip-item">Rebalance portfolio every 6 months.</div>
+        <div class="tip-item">Keep 3-6 months expenses as emergency fund.</div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- DISCLAIMER -->
+<footer class="disclaimer">
+  <strong>Disclaimer:</strong> This tool is for educational purposes only. It does not constitute certified financial advice. Always consult a licensed financial advisor before making investment decisions.
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
